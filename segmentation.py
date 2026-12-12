@@ -1,25 +1,21 @@
-
 import cv2
 import numpy as np
 import matplotlib.pyplot as plt
 import random
 
 from dataset import download_dataset, load_images
-from preprocessing import apply_gaussian_blur
+from preprocessing import apply_gaussian_blur, apply_clahe
 
 
-# Convert the image from BGR to HSV
 def convert_to_hsv(image):
     return cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
 
 
-# Create a mask for red traffic signs
 def create_red_mask(hsv):
-
-    lower_red1 = np.array([0, 70, 50])
+    lower_red1 = np.array([0, 85, 60])
     upper_red1 = np.array([10, 255, 255])
 
-    lower_red2 = np.array([170, 70, 50])
+    lower_red2 = np.array([170, 85, 60])
     upper_red2 = np.array([179, 255, 255])
 
     mask1 = cv2.inRange(hsv, lower_red1, upper_red1)
@@ -28,37 +24,30 @@ def create_red_mask(hsv):
     return cv2.bitwise_or(mask1, mask2)
 
 
-# Create a mask for blue traffic signs
 def create_blue_mask(hsv):
-
-    lower_blue = np.array([100, 70, 50])
+    lower_blue = np.array([100, 85, 60])
     upper_blue = np.array([130, 255, 255])
 
     return cv2.inRange(hsv, lower_blue, upper_blue)
 
 
-# Create a mask for yellow traffic signs
 def create_yellow_mask(hsv):
-
-    lower_yellow = np.array([20, 70, 50])
+    lower_yellow = np.array([20, 85, 60])
     upper_yellow = np.array([35, 255, 255])
 
     return cv2.inRange(hsv, lower_yellow, upper_yellow)
 
 
-# Combine all color masks
 def combine_masks(red_mask, blue_mask, yellow_mask):
-
     combined = cv2.bitwise_or(red_mask, blue_mask)
     combined = cv2.bitwise_or(combined, yellow_mask)
 
     return combined
 
 
-# Display segmentation results
 def show_segmentation(image):
-
-    blurred = apply_gaussian_blur(image)
+    enhanced = apply_clahe(image)
+    blurred = apply_gaussian_blur(enhanced)
     hsv = convert_to_hsv(blurred)
 
     red_mask = create_red_mask(hsv)
@@ -111,7 +100,6 @@ def show_segmentation(image):
 
 
 if __name__ == "__main__":
-
     dataset_path = download_dataset()
     images = load_images(dataset_path)
 

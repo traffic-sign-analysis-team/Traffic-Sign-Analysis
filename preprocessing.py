@@ -1,4 +1,3 @@
-
 import cv2
 import matplotlib.pyplot as plt
 import random
@@ -6,19 +5,16 @@ import random
 from dataset import download_dataset, load_images
 
 
-# Reduce image noise using Gaussian Blur
 def apply_gaussian_blur(image):
     blurred = cv2.GaussianBlur(image, (5, 5), 0)
     return blurred
 
 
-# Convert the image to grayscale
 def convert_to_grayscale(image):
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     return gray
 
 
-# Improve image contrast using Contrast Stretching
 def apply_contrast_stretching(image):
     enhanced = cv2.normalize(
         image, None, 0, 255, cv2.NORM_MINMAX
@@ -26,12 +22,26 @@ def apply_contrast_stretching(image):
     return enhanced
 
 
-# Display original and processed images
-def show_preprocessing(image):
+def apply_clahe(image, clip_limit=2.0, tile_grid_size=(8, 8)):
+    clahe = cv2.createCLAHE(
+        clipLimit=clip_limit,
+        tileGridSize=tile_grid_size
+    )
 
+    if len(image.shape) == 3:
+        lab = cv2.cvtColor(image, cv2.COLOR_BGR2LAB)
+        l_channel, a_channel, b_channel = cv2.split(lab)
+        l_enhanced = clahe.apply(l_channel)
+        merged = cv2.merge((l_enhanced, a_channel, b_channel))
+        return cv2.cvtColor(merged, cv2.COLOR_LAB2BGR)
+
+    return clahe.apply(image)
+
+
+def show_preprocessing(image):
     blurred = apply_gaussian_blur(image)
     gray = convert_to_grayscale(blurred)
-    enhanced = apply_contrast_stretching(gray)
+    clahe_gray = apply_clahe(gray)
 
     plt.figure(figsize=(12, 8))
 
@@ -51,8 +61,8 @@ def show_preprocessing(image):
     plt.axis("off")
 
     plt.subplot(2, 2, 4)
-    plt.imshow(enhanced, cmap="gray", vmin=0, vmax=255)
-    plt.title("Contrast Stretching")
+    plt.imshow(clahe_gray, cmap="gray", vmin=0, vmax=255)
+    plt.title("CLAHE Enhanced")
     plt.axis("off")
 
     plt.suptitle("Image Preprocessing")
@@ -61,7 +71,6 @@ def show_preprocessing(image):
 
 
 if __name__ == "__main__":
-
     dataset_path = download_dataset()
     images = load_images(dataset_path)
 
