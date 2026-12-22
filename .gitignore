@@ -10,3 +10,4 @@ outputs/
 .venv-1/
 
 eval_out/
+templates/
