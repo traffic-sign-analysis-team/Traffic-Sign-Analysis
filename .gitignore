@@ -11,3 +11,6 @@ outputs/
 
 eval_out/
 templates/
+
+experiments_out/
+deney_out/

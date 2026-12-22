@@ -8,7 +8,7 @@ from morphology import get_clean_masks
 from segmentation import combine_masks
 from edge_detection import detect_edges, connect_edges
 from template_matching import load_templates, match_candidate_with_templates
-from sign_candidates import generate_candidates, SIGN_PARAMS
+from sign_candidates import detect as detect_dataset, SIGN_PARAMS
 
 from shape_analysis import (
     find_contours,
@@ -378,7 +378,7 @@ def detect_signs(image, use_edge_candidates=None, templates=None, params=PARAMS)
         use_edge_candidates = params["use_edge_candidates"]
 
     if params.get("pipeline", "legacy") == "dataset":
-        detections, mask = generate_candidates(image, SIGN_PARAMS)
+        detections, mask = detect_dataset(image, SIGN_PARAMS)
         edges = detect_edges(image)
         return detections, mask, edges
 
