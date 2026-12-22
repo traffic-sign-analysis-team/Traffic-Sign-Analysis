@@ -8,3 +8,5 @@ data/
 outputs/
 .env
 .venv-1/
+
+eval_out/

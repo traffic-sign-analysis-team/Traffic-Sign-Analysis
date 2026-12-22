@@ -8,6 +8,7 @@ from morphology import get_clean_masks
 from segmentation import combine_masks
 from edge_detection import detect_edges, connect_edges
 from template_matching import load_templates, match_candidate_with_templates
+from sign_candidates import generate_candidates, SIGN_PARAMS
 
 from shape_analysis import (
     find_contours,
@@ -16,6 +17,9 @@ from shape_analysis import (
 )
 
 PARAMS = {
+    # "dataset": colour/shape pipeline tuned on the Kaggle dataset (sign_candidates.py)
+    # "legacy" : original mask + template pipeline
+    "pipeline": "dataset",
     "templates_dir": "templates",
     "template_threshold": 0.23,
     "red_ring_template_threshold": 0.15,
@@ -372,6 +376,11 @@ def has_support_pole(image, x, y, w, h, min_pole_score=None, params=PARAMS):
 def detect_signs(image, use_edge_candidates=None, templates=None, params=PARAMS):
     if use_edge_candidates is None:
         use_edge_candidates = params["use_edge_candidates"]
+
+    if params.get("pipeline", "legacy") == "dataset":
+        detections, mask = generate_candidates(image, SIGN_PARAMS)
+        edges = detect_edges(image)
+        return detections, mask, edges
 
     if templates is None:
         templates = load_templates(params["templates_dir"])

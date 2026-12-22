@@ -9,7 +9,7 @@ from pathlib import Path
 # Download the dataset from Kaggle
 def download_dataset():
     path = kagglehub.dataset_download(
-        "icebearogo/traffic-sign-detection-dataset"
+        "barzansaeedpour/traffic-sign-detection"
     )
 
     print("Dataset path:", path)
