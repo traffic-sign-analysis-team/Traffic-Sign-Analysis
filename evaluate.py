@@ -3,7 +3,7 @@
 Usage:
     python evaluate.py --split train --n 150 --seed 0 --save 24
 
-Prints precision / recall / F1 and writes visualizations to eval_out/
+Prints precision / recall and writes visualizations to eval_out/
 (green = detection, blue = ground truth, red = false positive).
 """
 import argparse
@@ -140,9 +140,8 @@ def main():
 
     prec = tot_tp / tot_det if tot_det else 0.0
     rec = tot_tp / tot_gt if tot_gt else 0.0
-    f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
     print(f"images={len(paths)} gt={tot_gt} det={tot_det} tp={tot_tp}")
-    print(f"precision={prec:.3f} recall={rec:.3f} f1={f1:.3f}  ({time.time() - t0:.1f}s)")
+    print(f"precision={prec:.3f} recall={rec:.3f}  ({time.time() - t0:.1f}s)")
     if sizes_found:
         print("found sizes median:", int(np.median(sizes_found)))
     if sizes_missed:

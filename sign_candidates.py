@@ -23,7 +23,7 @@ Pipeline:  generate_candidates -> verification.verify_and_classify -> NMS
 import cv2
 import numpy as np
 
-from shape_analysis import identify_shape
+from shape_analysis import identify_shape, refine_red_shape
 
 SIGN_PARAMS = {
     "work_width": 1280,
@@ -95,6 +95,40 @@ def _contained(a, b):
     return iw * ih / float(aw * ah)
 
 
+def _maybe_split_stacked(mask, x, y, w, h):
+    """Split two vertically stacked red signs merged by morphological closing.
+
+    A warning triangle mounted right above a prohibitory circle produces a
+    tall box (h > 1.38 * w) with a thin horizontal gap in the middle band.
+    Chevrons are tall too, so they are skipped via symmetry check.
+    """
+    if h <= 1.38 * w or h < 36 or w < 16:
+        return [(x, y, w, h)]
+    roi = mask[y:y + h, x:x + w]
+    if refine_red_shape(roi) == "Chevron":
+        return [(x, y, w, h)]
+    y0, y1 = int(h * 0.25), int(h * 0.75)
+    row_density = np.mean(roi[y0:y1, :] > 0, axis=1)
+    if row_density.size == 0:
+        return [(x, y, w, h)]
+    # find the clearest horizontal gap between the top and bottom signs
+    min_rel = int(np.argmin(row_density))
+    if row_density[min_rel] > 0.20:
+        return [(x, y, w, h)]
+    split_y = y0 + min_rel
+    boxes = []
+    for by, bh in ((y, split_y), (y + split_y, h - split_y)):
+        sub = mask[by:by + bh, x:x + w]
+        ys, xs = np.where(sub > 0)
+        if ys.size == 0:
+            continue
+        nx, ny = x + int(xs.min()), by + int(ys.min())
+        nw, nh = int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)
+        if min(nw, nh) >= 12 and 0.45 <= nw / float(nh) <= 2.2:
+            boxes.append((nx, ny, nw, nh))
+    return boxes if len(boxes) == 2 else [(x, y, w, h)]
+
+
 def _color_candidates(ctx, p):
     """Connected red / blue regions with a plausible sign shape."""
     wh = ctx["hsv"].shape[0]
@@ -102,24 +136,34 @@ def _color_candidates(ctx, p):
     out = []
     for color in ("Red", "Blue"):
         mask = ctx[color.lower()]
-        m = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, k3, iterations=2)
+        iters = 1 if color == "Red" else 2
+        m = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, k3, iterations=iters)
         contours, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         for cnt in contours:
             x, y, w, h = cv2.boundingRect(cnt)
             if not _box_ok(x, y, w, h, wh, p):
                 continue
-            shape = identify_shape(cnt)
             hull_area = cv2.contourArea(cv2.convexHull(cnt))
             solidity = cv2.contourArea(cnt) / hull_area if hull_area else 0.0
             if color == "Red":
-                if shape == "Unknown":
-                    if w > 1.3 * h:
-                        continue
-                    shape = "Chevron"
-            elif shape not in ("Circle", "Square", "Triangle", "Octagon"):
-                continue
-            out.append({"color": color, "shape": shape, "src": color.lower(),
-                        "box": (x, y, w, h), "geom": {"solidity": float(solidity)}})
+                for bx, by, bw, bh in _maybe_split_stacked(mask, x, y, w, h):
+                    roi_red = mask[by:by + bh, bx:bx + bw]
+                    base_shape = identify_shape(cnt) if (bx, by, bw, bh) == (x, y, w, h) else "Unknown"
+                    if base_shape == "Unknown" and bw <= 1.3 * bh:
+                        base_shape = "Chevron"
+                    shape = refine_red_shape(roi_red, fallback=base_shape)
+                    if shape == "Unknown":
+                        if bw > 1.3 * bh:
+                            continue
+                        shape = "Chevron"
+                    out.append({"color": color, "shape": shape, "src": "red",
+                                "box": (bx, by, bw, bh), "geom": {"solidity": float(solidity)}})
+            else:
+                shape = identify_shape(cnt)
+                if shape not in ("Circle", "Square", "Triangle", "Octagon"):
+                    continue
+                out.append({"color": color, "shape": shape, "src": "blue",
+                            "box": (x, y, w, h), "geom": {"solidity": float(solidity)}})
     return out
 
 

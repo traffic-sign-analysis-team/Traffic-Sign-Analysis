@@ -74,11 +74,11 @@ python evaluate.py --split val --n 100
 Visualizations are written to `eval_out/` (green = correct, red = false
 positive, blue = ground truth).
 
-| Pipeline | Precision | Recall | F1 |
-|---|---|---|---|
-| legacy (378 train images) | 0.14 | 0.24 | 0.18 |
-| dataset (378 train images) | 0.70 | 0.71 | 0.71 |
-| dataset (val, 25 images) | 0.72 | 0.68 | 0.70 |
+| Pipeline | Precision | Recall |
+|---|---|---|
+| legacy (378 train images) | 0.14 | 0.24 |
+| dataset (378 train images) | 0.70 | 0.72 |
+| dataset (val, 25 images) | 0.72 | 0.68 |
 
 ## Project Status
 

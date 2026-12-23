@@ -99,14 +99,13 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     with open(out / "results.csv", "w", newline="", encoding="utf-8") as f:
         wr = csv.writer(f)
-        wr.writerow(["experiment", "images", "TP", "FP", "FN", "precision", "recall", "f1"])
+        wr.writerow(["experiment", "images", "TP", "FP", "FN", "precision", "recall"])
         for k in names:
             tp, det, gt = counts[k]
             p = tp / det if det else 0
             r = tp / gt if gt else 0
-            f1 = 2 * p * r / (p + r) if p + r else 0
-            wr.writerow([k, len(paths), tp, det - tp, gt - tp, f"{p:.3f}", f"{r:.3f}", f"{f1:.3f}"])
-            print(f"{k:28s} P={p:.3f} R={r:.3f} F1={f1:.3f} FP={det - tp}")
+            wr.writerow([k, len(paths), tp, det - tp, gt - tp, f"{p:.3f}", f"{r:.3f}"])
+            print(f"{k:28s} P={p:.3f} R={r:.3f} FP={det - tp}")
     with open(out / "sources.csv", "w", newline="", encoding="utf-8") as f:
         wr = csv.writer(f)
         wr.writerow(["source", "TP", "FP"])
