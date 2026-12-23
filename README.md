@@ -47,7 +47,13 @@ pip install -r requirements.txt
 
 ## Usage
 
-Interactive detection (SPACE: next random image, Q: quit):
+Desktop UI (recommended):
+
+```bash
+python app.py
+```
+
+Interactive Matplotlib viewer (SPACE: next random image, Q: quit):
 
 ```bash
 python detection.py
